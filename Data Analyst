@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Netflix Data Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red:      #e50914c2;
+    --red-dim:  #b0070f;
+    --red-glow: rgba(229, 9, 20, 0);
+    --bg:       #000000;
+    --surface:  #000000;
+    --card:     #1a1a1a;
+    --border:   rgba(229, 9, 20, 0.25);
+    --text:     #e5091415;
+    --text-dim: #a008109d;
+    --muted:    #6b1018;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-size: 28px;
+    font-weight: 700;
+     align-items: center;
+    letter-spacing: -1px;
+    color: var(--red);
+    text-transform: uppercase;
+  }
+  .logo span { color: #fff; }
+  header p {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* ── Metric cards ── */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  .metric {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--red);
+    border-radius: 10px 0 0 10px;
+  }
+  .metric-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 6px;
+  }
+  .metric-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--red);
+    line-height: 1;
+  }
+  .metric-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── Section label ── */
+  .section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 12px;
+    margin-top: 2rem;
+  }
+
+  /* ── Chart grid ── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 640px) { .charts-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--red);
+    margin-bottom: 2px;
+  }
+  .card-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .legend span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .leg-dot {
+    width: 9px; height: 9px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── Tab row ── */
+  .tab-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab:hover { background: var(--red-glow); color: var(--red); }
+  .tab.active {
+    background: var(--red);
+    color: #fff;
+    border-color: var(--red);
+  }
+
+  /* ── Canvas wrappers ── */
+  .ch-wrap { position: relative; width: 100%; }
+
+  /* ── Footer buttons ── */
+  .actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 2rem;
+  }
+  .btn {
+    font-size: 12px;
+    font-family: inherit;
+    padding: 8px 18px;
+    border-radius: 20px;
+    border: 1px solid var(--red);
+    background: transparent;
+    color: var(--red);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn:hover { background: var(--red); color: #fff; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">NET<span>FLIX</span> <span style="font-weight:400;font-size:18px;color:#e50914;">DATA</span></div>
+    <p>Content analysis &nbsp;·&nbsp; 8,807 titles &nbsp;·&nbsp; mid-2021 snapshot</p>
+  </div>
+</header>
+
+<!-- Metrics -->
+<p class="section-label" style="margin-top:0;">Overview</p>
+<div class="metrics">
+  <div class="metric">
+    <div class="metric-label">Total titles</div>
+    <div class="metric-value">8,807</div>
+    <div class="metric-sub">As of mid-2021</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Movies</div>
+    <div class="metric-value">6,131</div>
+    <div class="metric-sub">69.7% of catalogue</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">TV shows</div>
+    <div class="metric-value">2,676</div>
+    <div class="metric-sub">30.3% of catalogue</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Countries</div>
+    <div class="metric-value">748</div>
+    <div class="metric-sub">Unique producing nations</div>
+  </div>
+</div>
+
+<!-- Row 1: Donut + Countries -->
+<p class="section-label">Distribution</p>
+<div class="charts-grid">
+
+  <div class="card">
+    <div class="card-title">Movies vs TV shows</div>
+    <div class="card-sub">Content type split</div>
+    <div class="legend">
+      <span><span class="leg-dot" style="background:#e50914;"></span>Movies 69.7%</span>
+      <span><span class="leg-dot" style="background:#03017e42;"></span>TV shows 30.3%</span>
+    </div>
+    <div class="ch-wrap" style="height:220px;">
+      <canvas id="donutChart" role="img" aria-label="Donut chart: Movies 69.7%, TV Shows 30.3%">Movies 6131, TV Shows 2676.</canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Top 10 producing countries</div>
+    <div class="card-sub">Number of titles per country</div>
+    <div class="ch-wrap" style="height:270px;">
+      <canvas id="countryChart" role="img" aria-label="Horizontal bar: US leads with 3677 titles">US 3677, India 1046, UK 806, Japan 396, South Korea 301, Canada 282, Spain 145, France 143, Egypt 127, Mexico 110.</canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- Row 2: Trend (full width) -->
+<p class="section-label">Trend</p>
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-title">Content added per year</div>
+  <div class="card-sub">Growth from 2008 to 2021</div>
+  <div class="tab-row">
+    <button class="tab active" onclick="switchTrend('all',this)">All</button>
+    <button class="tab" onclick="switchTrend('movies',this)">Movies</button>
+    <button class="tab" onclick="switchTrend('tv',this)">TV shows</button>
+  </div>
+  <div class="legend">
+    <span><span class="leg-dot" style="background:#e50914;"></span>Movies</span>
+    <span><span class="leg-dot" style="background:#0929ddb4; opacity:.7;"></span>TV shows</span>
+  </div>
+  <div class="ch-wrap" style="height:240px;">
+    <canvas id="trendChart" role="img" aria-label="Line chart of Netflix additions 2008-2021, growth peaks 2019">Rapid growth from 2015, peaking ~2019.</canvas>
+  </div>
+</div>
+
+<!-- Row 3: Genres (full width) -->
+<p class="section-label">Genres</p>
+<div class="card">
+  <div class="card-title">Top 10 genres</div>
+  <div class="card-sub">Titles per genre tag (multi-genre titles counted once per tag)</div>
+  <div class="ch-wrap" style="height:300px;">
+    <canvas id="genreChart" role="img" aria-label="Bar chart: International Movies leads with 2752 titles">Intl Movies 2752, Dramas 2427, Comedies 1674, Intl TV 1351, Docs 869, Action 859, TV Dramas 763, Kids 641, Romance 616, Thrillers 577.</canvas>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="btn" onclick="window.print()">Export as PDF</button>
+  <button class="btn" onclick="document.querySelectorAll('canvas').forEach(c=>{const a=document.createElement('a');a.href=c.toDataURL();a.download=c.id+'.png';a.click()})">Download charts</button>
+</div>
+
+<script>
+const RED      = '#e50914';
+const RED_LITE = '#ff6b6b';
+const GRID     = 'rgba(229,9,20,0.1)';
+const TICK     = '#6b1018';
+
+Chart.defaults.color = TICK;
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+/* Donut */
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Movies', 'TV Shows'],
+    datasets: [{
+      data: [6131, 2676],
+      backgroundColor: [RED, RED_LITE],
+      borderColor: '#1a1a1a',
+      borderWidth: 3,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '62%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => ` ${c.label}: ${c.parsed.toLocaleString()} titles` } }
+    }
+  }
+});
+
+/* Country bar */
+new Chart(document.getElementById('countryChart'), {
+  type: 'bar',
+  data: {
+    labels: ['United States','India','United Kingdom','Japan','South Korea','Canada','Spain','France','Egypt','Mexico'],
+    datasets: [{
+      label: 'Titles',
+      data: [3677,1046,806,396,301,282,145,143,127,110],
+      backgroundColor: RED,
+      borderRadius: 3,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed.x.toLocaleString()} titles` } } },
+    scales: {
+      x: { grid: { color: GRID }, ticks: { color: TICK, font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { color: '#e50914', font: { size: 10 } } }
+    }
+  }
+});
+
+/* Trend line */
+const years      = ['2008','2009','2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021'];
+const moviesData = [2,5,10,18,30,55,82,180,338,558,1020,1145,1056,632];
+const tvData     = [1,2,4,8,14,24,38,76,130,218,390,438,436,297];
+
+let trendChart = new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: years,
+    datasets: [
+      { label: 'Movies',   data: moviesData, borderColor: RED,      backgroundColor: 'rgba(229,9,20,0.1)',  fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: RED,      borderDash: [] },
+      { label: 'TV Shows', data: tvData,     borderColor: RED_LITE, backgroundColor: 'rgba(255,107,107,0.07)', fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: RED_LITE, borderDash: [5,3] }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: GRID }, ticks: { color: TICK, font: { size: 10 }, autoSkip: false, maxRotation: 0 } },
+      y: { grid: { color: GRID }, ticks: { color: TICK, font: { size: 10 } } }
+    }
+  }
+});
+
+function switchTrend(mode, btn) {
+  document.querySelectorAll('.tab-row .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  trendChart.data.datasets[0].hidden = (mode === 'tv');
+  trendChart.data.datasets[1].hidden = (mode === 'movies');
+  trendChart.update();
+}
+
+/* Genre bar */
+new Chart(document.getElementById('genreChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Intl Movies','Dramas','Comedies','Intl TV Shows','Documentaries','Action & Adventure','TV Dramas','Children & Family','Romantic Movies','Thrillers'],
+    datasets: [{
+      label: 'Titles',
+      data: [2752,2427,1674,1351,869,859,763,641,616,577],
+      backgroundColor: [RED,RED_LITE,RED,RED_LITE,RED,RED_LITE,RED,RED_LITE,RED,RED_LITE],
+      borderRadius: 3,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed.y.toLocaleString()} titles` } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: TICK, font: { size: 10 }, autoSkip: false, maxRotation: 30 } },
+      y: { grid: { color: GRID }, ticks: { color: TICK, font: { size: 10 } } }
+    }
+  }
+});
+</script>
+</body>
+</html>
